@@ -6,49 +6,70 @@ import { Card } from '@/components/ui/card'
 import { Icon } from '@/components/ui/icon'
 import { Rating } from '@/components/ui/rating'
 import { type CheckinReadings, useCheckins } from '@/features/checkins/checkin-store'
-import { extractedActivities } from './mock-data'
+import { saveJournalNote, useJournal } from './journal-store'
 
-function QuickCapture() {
-  const [text, setText] = useState('')
-  const [parsed, setParsed] = useState(false)
+function JournalNote({ today }: { today: string }) {
+  const { notes } = useJournal()
+  const [selectedDate, setSelectedDate] = useState<string>()
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const [feedback, setFeedback] = useState<{ date: string; message: string; error?: boolean }>()
+  const date = selectedDate ?? today
+  const saved = notes[date] ?? ''
+  const draft = drafts[date] ?? saved
+  const changed = draft.trim() ? draft !== saved : Boolean(saved)
+  const activeFeedback = feedback?.date === date ? feedback : undefined
+  const status = activeFeedback?.message ?? (changed ? 'Unsaved changes' : saved ? 'Saved entry' : '')
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!date || !changed) return
+
+    if (!saveJournalNote(date, draft)) {
+      setFeedback({ date, message: 'The entry could not be saved in this browser.', error: true })
+      return
+    }
+
+    setDrafts((current) => {
+      const next = { ...current }
+      delete next[date]
+      return next
+    })
+    setFeedback({ date, message: draft.trim() ? 'Entry saved.' : 'Entry cleared.' })
+  }
 
   return (
     <Card>
-      <div className="card-head">
-        <div>
-          <span className="kicker">QUICK CAPTURE</span>
-          <h2>Tell LifeOS about your day</h2>
+      <form onSubmit={submit} aria-labelledby="journal-entry-heading">
+        <div className="card-head flex-wrap">
+          <h2 id="journal-entry-heading">Journal entry</h2>
+          <label className="form-field mt-0!">
+            Entry date
+            <input
+              type="date"
+              value={date}
+              disabled={!today}
+              onChange={(event) => setSelectedDate(event.currentTarget.value || undefined)}
+            />
+          </label>
         </div>
-        <span className="simulated">SIMULATED AI</span>
-      </div>
-      <textarea
-        aria-label="Tell LifeOS about your day"
-        value={text}
-        onChange={event => setText(event.target.value)}
-        placeholder="I slept 8 hours last night, studied for 4 hours, went to the gym..."
-      />
-      <div className="capture-actions">
-        <span>Use natural language. You’ll review everything first.</span>
-        <Button primary onClick={() => setParsed(true)}><Icon name="sparkles"/> Extract activities</Button>
-      </div>
-      {parsed && (
-        <div className="parsed">
-          <div className="parsed-head">
-            <b>Review extracted details</b>
-            <button type="button" aria-label="Close extracted details" onClick={() => setParsed(false)}>
-              <Icon name="x"/>
-            </button>
-          </div>
-          {extractedActivities.map(({ label, value, icon }) => (
-            <div className="parsed-row" key={label}>
-              <span><Icon name={icon}/>{label}</span>
-              <input aria-label={label} defaultValue={value}/>
-              <button type="button" aria-label={`Remove ${label}`}><Icon name="x" size={14}/></button>
-            </div>
-          ))}
-          <Button primary className="full">Approve and add to journal</Button>
+        <textarea
+          id="journal-note"
+          aria-labelledby="journal-entry-heading"
+          className="resize-y!"
+          value={draft}
+          disabled={!today}
+          onChange={(event) => {
+            const text = event.currentTarget.value
+            setDrafts((current) => ({ ...current, [date]: text }))
+            setFeedback(undefined)
+          }}
+          placeholder="What stood out about your day?"
+        />
+        <div className="capture-actions gap-3">
+          <p className={activeFeedback?.error ? 'negative text-xs' : 'text-xs text-[var(--secondary)]'} role={activeFeedback?.error ? 'alert' : 'status'}>{status}</p>
+          <Button primary type="submit" disabled={!date || !changed}>Save entry</Button>
         </div>
-      )}
+      </form>
     </Card>
   )
 }
@@ -146,7 +167,7 @@ export function JournalEntry() {
   return (
     <div className="journal-grid">
       <JournalCheckin key={today} readings={todayCheckin} saveCheckin={saveCheckin} ready={Boolean(today)}/>
-      <QuickCapture/>
+      <JournalNote today={today}/>
     </div>
   )
 }

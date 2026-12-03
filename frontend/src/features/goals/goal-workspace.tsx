@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
+import { useRouter } from 'next/navigation'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -98,7 +99,8 @@ function GoalProgressDialog({ goal, close }: { goal: Goal; close: () => void }) 
 
 type GoalDialog = { kind: 'new' } | { kind: 'progress'; goalId: string }
 
-export function GoalWorkspace() {
+export function GoalWorkspace({ startNew }: { startNew: boolean }) {
+  const router = useRouter()
   const demo = useDemoMode()
   const goals = useGoals()
   const [dialog, setDialog] = useState<GoalDialog | null>(null)
@@ -108,7 +110,10 @@ export function GoalWorkspace() {
     : 0
   const goalToEdit = dialog?.kind === 'progress' ? goals.find(({ id }) => id === dialog.goalId) : undefined
   const openNewGoal = () => setDialog({ kind: 'new' })
-  const closeDialog = () => setDialog(null)
+  const closeDialog = () => {
+    setDialog(null)
+    if (startNew) router.replace('/goals', { scroll: false })
+  }
 
   return (
     <>
@@ -162,7 +167,7 @@ export function GoalWorkspace() {
           <Button primary onClick={openNewGoal} aria-haspopup="dialog"><Icon name="plus" /> New goal</Button>
         </Card>
       )}
-      {dialog?.kind === 'new' && <NewGoalDialog close={closeDialog} />}
+      {(startNew || dialog?.kind === 'new') && <NewGoalDialog close={closeDialog} />}
       {goalToEdit && <GoalProgressDialog key={goalToEdit.id} goal={goalToEdit} close={closeDialog} />}
     </>
   )

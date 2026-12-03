@@ -1,0 +1,108 @@
+.lab-toolbar,
+.lab-toolbar .tabs {
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.lab-toolbar {
+  gap: 0.75rem;
+}
+
+.lab-experiment-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.lab-saved-experiment h2,
+.lab-review h3,
+.lab-plan-details dd {
+  overflow-wrap: anywhere;
+}
+
+.lab-plan-details {
+  display: grid;
+  gap: 0.85rem 1.25rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 1rem 0 0;
+}
+
+.lab-plan-details dt {
+  color: var(--secondary);
+  font-size: 0.75rem;
+}
+
+.lab-plan-details dd {
+  margin: 0.2rem 0 0;
+  font-size: 0.875rem;
+  white-space: pre-wrap;
+}
+
+.lab-experiment-actions,
+.lab-suggestion-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.lab-empty p,
+.lab-notice,
+.wizard .lab-error,
+.lab-error {
+  margin: 0.5rem 0 0;
+  color: var(--secondary);
+  font-size: 0.875rem;
+}
+
+.wizard .lab-error,
+.lab-error {
+  color: var(--negative);
+}
+
+.lab-notice,
+.page-toolbar + .lab-error {
+  margin: 0 0 0.75rem;
+}
+
+.lab-wizard-dialog .modal-backdrop {
+  padding: 1rem;
+}
+
+.lab-wizard-dialog .modal {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+
+.lab-wizard .lab-field {
+  min-width: 0;
+  font-size: 0.8rem;
+}
+
+.lab-wizard textarea {
+  display: block;
+  margin-top: 0.4rem;
+  resize: vertical;
+}
+
+.lab-schedule-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.lab-review {
+  margin-top: 1rem;
+}
+
+.lab-review h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 480px) {
+  .lab-plan-details,
+  .lab-schedule-fields {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,12 +1,63 @@
-import { Button } from '@/components/ui/button'
+'use client'
+
+import { Button, ButtonLink } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Icon } from '@/components/ui/icon'
 import { PageIntro } from '@/components/ui/page-intro'
 import { Stat } from '@/components/ui/stat'
+import { useDemoMode } from '@/features/workspace/demo-mode'
+
 import { HistoryCalendar } from './history-calendar'
 import { JournalEntry } from './journal-entry'
+import { useJournal } from './journal-store'
 import { selectedDay, timelineEntries, today } from './mock-data'
 import { QuickLog } from './quick-log'
+
+const activityDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' })
+
+function ActivityTimeline({ demo }: { demo: boolean }) {
+  const { activities } = useJournal()
+  const ordered = [...activities].sort((left, right) =>
+    right.date.localeCompare(left.date) || (left.startTime || '24:00').localeCompare(right.startTime || '24:00'))
+
+  return (
+    <Card>
+      <div className="card-head flex-wrap">
+        <h2>Activity timeline</h2>
+        <ButtonLink href="#journal-activities"><Icon name="plus"/> Add activity</ButtonLink>
+      </div>
+      {ordered.length > 0 ? (
+        <ul className="mt-3">
+          {ordered.map(({ id, date, type, title, duration, startTime, domain, notes }) => (
+            <li key={id} className="border-t border-[var(--border)] py-3 [overflow-wrap:anywhere]">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h3 className="font-semibold">{title}</h3>
+                <time className="text-xs text-[var(--secondary)]" dateTime={startTime ? `${date}T${startTime}` : date}>
+                  {activityDate.format(new Date(`${date}T00:00:00Z`))}{startTime && ` · ${startTime}`}
+                </time>
+              </div>
+              {(type !== title || domain || duration) && (
+                <p className="mt-1 text-xs text-[var(--secondary)]">{[type !== title && type, domain, duration].filter(Boolean).join(' · ')}</p>
+              )}
+              {notes && <p className="mt-1 text-xs whitespace-pre-wrap text-[var(--secondary)]">{notes}</p>}
+            </li>
+          ))}
+        </ul>
+      ) : demo ? (
+        <div className="day-timeline">
+          <p className="text-xs text-[var(--secondary)]">Sample activities from {today.label}</p>
+          {timelineEntries.map(({ time, title, domain, color, duration }) => (
+            <div className="timeline-row" key={title}>
+              <time>{time}</time><i style={{ background: color }}/>
+              <div><h3>{title}</h3><span>{domain}</span></div>
+              <span className="duration">{duration}</span>
+            </div>
+          ))}
+        </div>
+      ) : <p className="mt-3 text-xs text-[var(--secondary)]">No activities logged yet.</p>}
+    </Card>
+  )
+}
 
 function JournalHistory() {
   return (
@@ -45,34 +96,18 @@ function JournalHistory() {
 }
 
 export function Journal() {
+  const demo = useDemoMode()
+
   return (
     <PageIntro
       eyebrow="LIFE JOURNAL"
       title="Today, in your own words"
-      text="Record the readings you want to track on your dashboard."
+      text="Record check-ins, write about your day, and log activities."
     >
       <JournalEntry/>
-      <Card>
-        <div className="card-head">
-          <div>
-            <span className="kicker">TIMELINE · SAMPLE</span>
-            <h2>{today.label}</h2>
-          </div>
-          <Button><Icon name="plus"/> Add activity</Button>
-        </div>
-        <div className="day-timeline">
-          {timelineEntries.map(({ time, title, domain, color, duration }) => (
-            <div className="timeline-row" key={title}>
-              <time>{time}</time><i style={{ background: color }}/>
-              <div><h3>{title}</h3><span>{domain}</span></div>
-              <span className="duration">{duration}</span>
-              <button type="button" aria-label={`More options for ${title}`}><Icon name="more"/></button>
-            </div>
-          ))}
-        </div>
-      </Card>
+      <ActivityTimeline demo={demo}/>
       <QuickLog/>
-      <JournalHistory/>
+      {demo && <JournalHistory/>}
     </PageIntro>
   )
 }

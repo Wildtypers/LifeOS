@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Icon } from '@/components/ui/icon'
 import { completedExperiments } from './mock-data'
@@ -8,10 +7,8 @@ export function ExperimentResults() {
     <>
       <div className="section-title">
         <div>
-          <span className="kicker">COMPLETED RESEARCH</span>
-          <h2>What you’ve learned</h2>
+          <h2>Sample experiment results</h2>
         </div>
-        <button type="button" className="text-link">View all results <Icon name="arrow" size={15}/></button>
       </div>
       <div className="results-grid">
         {completedExperiments.map(result => {
@@ -32,7 +29,6 @@ export function ExperimentResults() {
               </div>
               <div className="result-foot">
                 <span>Data completeness: {result.completeness}</span>
-                <Button>{result.action}</Button>
               </div>
             </Card>
           )
