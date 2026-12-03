@@ -52,8 +52,8 @@ export function WorkspaceSidebar({ pathname, collapsed, light, toggleTheme, togg
       </div>
       {!collapsed && (
         <button className="profile-select" type="button">
-          <span>AP</span>
-          <div><b>Alex Parker</b><small>Personal workspace</small></div>
+          <span>KH</span>
+          <div><b>Kelvin Huang</b><small>Personal workspace</small></div>
           <Icon name="chevron" size={14} />
         </button>
       )}

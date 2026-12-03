@@ -1,21 +1,27 @@
+'use client'
+
 import { Card } from '@/components/ui/card'
 import { Insight } from '@/components/ui/insight'
-import { PageIntro } from '@/components/ui/page-intro'
 import { Stat } from '@/components/ui/stat'
+import { useDemoMode } from '@/features/workspace/demo-mode'
+
 import { CorrelationHeatmap } from './correlation-heatmap'
 import { analysisStats, detectedPatterns } from './mock-data'
 import { NetworkGraph } from './network-graph'
 import { RelationshipExplorer } from './relationship-explorer'
 
-export function Intelligence() {
+function DemoIntelligence() {
   return (
-    <PageIntro
-      eyebrow="LIFE INTELLIGENCE"
-      title="What influences your life?"
-      text="Cross-domain analysis based on 1,284 observations across 18 tracked metrics."
-    >
+    <div className="page">
+      <div className="hero-row">
+        <div>
+          <p className="eyebrow">LIFE INTELLIGENCE · SAMPLE DATA</p>
+          <h1>What influences your life?</h1>
+          <p>Explore example relationships and recommendations.</p>
+        </div>
+      </div>
       <div className="stats-strip">
-        {analysisStats.map(stat => <Stat key={stat.label} {...stat}/>)}
+        {analysisStats.map((stat) => <Stat key={stat.label} {...stat} />)}
       </div>
       <div className="intel-grid">
         <Card>
@@ -24,23 +30,41 @@ export function Intelligence() {
               <span className="kicker">RELATIONSHIP MAP</span>
               <h2>Connected signals</h2>
             </div>
-            <select aria-label="Life domains"><option>All domains</option></select>
           </div>
-          <NetworkGraph/>
-          <p className="chart-note">Line weight indicates relationship strength. Correlation does not establish causation.</p>
+          <NetworkGraph />
+          <p className="chart-note">Solid lines show positive relationships. Dashed lines show negative relationships.</p>
         </Card>
-        <CorrelationHeatmap/>
+        <CorrelationHeatmap />
       </div>
       <div className="section-title">
         <div>
           <span className="kicker">DETECTED PATTERNS</span>
-          <h2>What your data suggests</h2>
+          <h2>What the sample data suggests</h2>
         </div>
       </div>
       <div className="insight-grid">
-        {detectedPatterns.map(pattern => <Insight key={pattern.title} {...pattern}/>)}
+        {detectedPatterns.map((pattern) => <Insight key={pattern.title} {...pattern} />)}
       </div>
-      <RelationshipExplorer/>
-    </PageIntro>
+      <RelationshipExplorer />
+    </div>
+  )
+}
+
+export function Intelligence() {
+  const demo = useDemoMode()
+  if (demo) return <DemoIntelligence />
+
+  return (
+    <div className="page">
+      <div className="hero-row">
+        <div>
+          <h1>Life Intelligence</h1>
+        </div>
+      </div>
+      <Card className="empty-state">
+        <h2>No insights yet</h2>
+        <p>Analysis of saved check-ins is still in development.</p>
+      </Card>
+    </div>
   )
 }

@@ -1,75 +1,105 @@
+'use client'
+
+import { useState } from 'react'
+
+import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Icon } from '@/components/ui/icon'
-import { PageIntro } from '@/components/ui/page-intro'
+import { getCheckinPeriods, type CheckinRange } from '@/features/checkins/checkin-period'
+import { useCheckins } from '@/features/checkins/checkin-store'
+import { useDemoMode } from '@/features/workspace/demo-mode'
+import { useWorkspace } from '@/features/workspace/workspace-context'
 
 import { LifeMapAnalysis } from './life-map-analysis'
+import { buildLifeProfile } from './life-profile'
 import { LifeProfileChart } from './life-profile-chart'
-import { domains, lifeProfile } from './mock-data'
+
+const readingFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 })
+const changeFormat = new Intl.NumberFormat(undefined, { signDisplay: 'exceptZero' })
 
 export function LifeMap() {
-  const priorityGaps = domains.slice()
-    .sort((a, b) => (b.target - b.value) - (a.target - a.value))
-    .slice(0, 4)
+  const demo = useDemoMode()
+  const [range, setRange] = useState<CheckinRange>(demo ? 'Last 90 days' : 'This month')
+  const { checkins, today } = useCheckins()
+  const { openCheckin } = useWorkspace()
+  const { current, previous } = getCheckinPeriods(checkins, today, range)
+  const { domains, scoredCount } = buildLifeProfile(current, previous)
+  const priorScores = domains.filter((domain) => domain.prev !== null)
 
   return (
-    <PageIntro eyebrow="LIFE MAP" title="Your life, in perspective" text="Progress toward the future you’re intentionally building.">
+    <div className="page">
+      <div className="hero-row">
+        <div>
+          <p className="eyebrow">LIFE MAP</p>
+          <h1>Your life, in perspective</h1>
+          <p>See how your daily check-ins add up across life domains.</p>
+        </div>
+        <div className="hero-actions">
+          <Button primary onClick={openCheckin}><Icon name="check" /> Daily check-in</Button>
+        </div>
+      </div>
+
       <div className="life-map-layout">
-        <LifeProfileChart />
+        <LifeProfileChart domains={domains} range={range} setRange={setRange} />
         <Card className="profile-panel">
-          <span className="kicker">CURRENT PROFILE</span>
-          <div className="big-score">{lifeProfile.score}<small>/100</small></div>
-          <p>Your overall goal progress increased <b className="positive">{lifeProfile.monthlyIncrease} points</b> this month.</p>
+          <span className="kicker">DOMAINS WITH SCORES</span>
+          <div className="big-score" aria-live="polite">{scoredCount}<small>/{domains.length}</small></div>
+          <p>{current.length} {current.length === 1 ? 'check-in day' : 'check-in days'} in this period.</p>
           <div className="divider" />
-          <h3>Priority gaps</h3>
-          {priorityGaps.map((domain) => (
-            <div className="priority-row" key={domain.name}>
-              <span><i style={{ background: domain.color }} />{domain.name}</span>
-              <b>{domain.target - domain.value} pt gap</b>
+          <h3>Prior period scores</h3>
+          {priorScores.length === 0 && <p>No scores for the prior period.</p>}
+          {priorScores.map(({ name, color, prev }) => prev !== null && (
+            <div className="priority-row" key={name}>
+              <span><i style={{ background: color }} />{name}</span>
+              <b>{prev}/100</b>
             </div>
           ))}
         </Card>
       </div>
 
       <div className="section-title">
-        <div>
-          <span className="kicker">8 DIMENSIONS</span>
-          <h2>Domain breakdown</h2>
-        </div>
+        <h2>Domain breakdown</h2>
       </div>
       <div className="domain-grid">
-        {domains.map((domain, index) => (
-          <Card className="domain-card" key={domain.name}>
-            <div className="domain-head">
-              <span style={{ color: domain.color, background: `${domain.color}15` }}><Icon name={domain.icon} /></span>
-              <b className={domain.value >= domain.prev ? 'positive' : 'negative'}>
-                {domain.value >= domain.prev ? '+' : ''}{domain.value - domain.prev}
-              </b>
-            </div>
-            <h3>{domain.name}</h3>
-            <strong>{domain.value}<small>/100</small></strong>
-            <div className="progress"><i style={{ width: `${domain.value}%`, background: domain.color }} /></div>
-            <p>{index % 2 === 0 ? 'Trending above your 90-day average' : 'Target progress this month'}</p>
-          </Card>
-        ))}
+        {domains.map(({ name, color, icon, value, prev, readings }) => {
+          const change = value !== null && prev !== null ? value - prev : null
+
+          return (
+            <Card className="domain-card" key={name}>
+              <div className="domain-head">
+                <span style={{ color, background: `${color}15` }}><Icon name={icon} /></span>
+                {change !== null && (
+                  <b
+                    className={change < 0 ? 'negative' : change > 0 ? 'positive' : undefined}
+                    title="Change from prior period"
+                  >
+                    {changeFormat.format(change)} pt
+                  </b>
+                )}
+              </div>
+              <h3>{name}</h3>
+              {value === null ? <strong aria-label="No score">—</strong> : (
+                <>
+                  <strong>{value}<small>/100</small></strong>
+                  <div className="progress"><i style={{ width: `${value}%`, background: color }} /></div>
+                </>
+              )}
+              {readings.length > 0 && (
+                <div className="mt-2 space-y-1">
+                  {readings.map(({ label, average, unit, days }) => (
+                    <p key={label}>
+                      {label} avg. {readingFormat.format(average)}{unit === 'rating' ? '/10' : ' hrs'}
+                      {' · '}{days} {days === 1 ? 'day' : 'days'}
+                    </p>
+                  ))}
+                </div>
+              )}
+            </Card>
+          )
+        })}
       </div>
 
-      <LifeMapAnalysis>
-        <Card className="data-table">
-          <div className="table-row table-head">
-            <span>Life domain</span><span>Current</span><span>Target</span><span>Difference</span><span>Priority</span><span>Associated goal</span>
-          </div>
-          {domains.map((domain) => (
-            <div className="table-row" key={domain.name}>
-              <span><i style={{ background: domain.color }} />{domain.name}</span>
-              <b>{domain.value}</b>
-              <b>{domain.target}</b>
-              <b className="attention">−{domain.target - domain.value}</b>
-              <span className={domain.priority === 'High' ? 'priority high' : 'priority'}>{domain.priority}</span>
-              <span>{domain.goal}</span>
-            </div>
-          ))}
-        </Card>
-      </LifeMapAnalysis>
-    </PageIntro>
+      <LifeMapAnalysis />
+    </div>
   )
 }

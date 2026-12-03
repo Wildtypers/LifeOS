@@ -1,41 +1,40 @@
-'use client'
-
-import { useState } from 'react'
-
-import { RadarChart } from '@/components/charts/radar-chart'
 import { Card } from '@/components/ui/card'
+import { checkinRanges, type CheckinRange } from '@/features/checkins/checkin-period'
 
-import { domains } from './mock-data'
+import type { LifeDomainProfile } from './life-profile'
+import { LifeScoreChart } from './life-score-chart'
 
-const periods = ['Today', '1M ago', '3M ago', 'Target'] as const
+type LifeProfileChartProps = {
+  domains: readonly LifeDomainProfile[]
+  range: CheckinRange
+  setRange: (range: CheckinRange) => void
+}
 
-export function LifeProfileChart() {
-  const [period, setPeriod] = useState<(typeof periods)[number]>('Today')
+export function LifeProfileChart({ domains, range, setRange }: LifeProfileChartProps) {
+  const hasCurrentScores = domains.some((domain) => domain.value !== null)
+  const hasPriorScores = domains.some((domain) => domain.prev !== null)
 
   return (
     <Card className="large-map">
       <div className="card-head">
         <h2>Life profile</h2>
-        <div className="segment">
-          {periods.map((option) => (
-            <button
-              key={option}
-              type="button"
-              className={period === option ? 'active' : ''}
-              aria-pressed={period === option}
-              onClick={() => setPeriod(option)}
-            >
-              {option}
-            </button>
-          ))}
+        <select value={range} onChange={(event) => setRange(event.target.value as CheckinRange)} aria-label="Date range">
+          {checkinRanges.map((option) => <option key={option}>{option}</option>)}
+        </select>
+      </div>
+      {hasCurrentScores || hasPriorScores ? (
+        <>
+          <LifeScoreChart domains={domains} />
+          {!hasCurrentScores && (
+            <p className="mt-2 text-center text-xs text-[var(--secondary)]">No scores for the selected period.</p>
+          )}
+        </>
+      ) : (
+        <div className="empty-state">
+          <h3 className="mb-1 text-base font-semibold">No scores for the selected period</h3>
+          <p>Log mood, energy, or stress to see your Life Map.</p>
         </div>
-      </div>
-      <RadarChart domains={domains} large />
-      <div className="timeline">
-        <span>May ’24</span>
-        <input type="range" min="0" max="100" defaultValue="100" aria-label="Life profile timeline" />
-        <span>Today</span>
-      </div>
+      )}
     </Card>
   )
 }

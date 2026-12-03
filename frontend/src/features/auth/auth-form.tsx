@@ -1,9 +1,11 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
-import { ButtonLink } from '@/components/ui/button'
+import { Button, ButtonLink } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
+import { setDemoMode } from '@/features/workspace/demo-mode'
 
 const authModes = {
   signin: {
@@ -30,22 +32,38 @@ const authModes = {
 } as const
 
 export function AuthForm() {
+  const router = useRouter()
   const [mode, setMode] = useState<keyof typeof authModes>('signin')
+  const [demoError, setDemoError] = useState(false)
   const { eyebrow, heading, description, action, destination } = authModes[mode]
+
+  function openDemo() {
+    const saved = setDemoMode(true)
+    setDemoError(!saved)
+    if (saved) router.push('/dashboard')
+  }
 
   return (
     <div className="auth-form">
       <span className="kicker">{eyebrow}</span>
       <h1>{heading}</h1>
       <p>{description}</p>
-      <label className="form-field">Email address<input type="email" placeholder="alex@example.com" /></label>
+      <label className="form-field">Email address<input type="email" placeholder="you@example.com" /></label>
       {mode !== 'reset' && (
         <label className="form-field">Password<input type="password" placeholder="Enter your password" /></label>
       )}
       {mode === 'signin' && (
         <button type="button" className="forgot" onClick={() => setMode('reset')}>Forgot password?</button>
       )}
-      <ButtonLink href={destination} primary className="full">{action} <Icon name="arrow" /></ButtonLink>
+      <ButtonLink href={destination} primary className="full" onNavigate={() => setDemoMode(false)}>
+        {action} <Icon name="arrow" />
+      </ButtonLink>
+      {mode === 'signin' && (
+        <>
+          <Button className="full" onClick={openDemo}>Load demo data</Button>
+          {demoError && <p className="negative" role="alert">Demo mode requires browser session storage.</p>}
+        </>
+      )}
       <div className="auth-switch">
         {mode === 'signin' && (
           <>New to LifeOS? <button type="button" onClick={() => setMode('create')}>Create an account</button></>

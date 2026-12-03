@@ -13,7 +13,7 @@ function JournalHistory() {
     <>
       <div className="section-title">
         <div>
-          <span className="kicker">JOURNAL HISTORY</span>
+          <span className="kicker">JOURNAL HISTORY · SAMPLE</span>
           <h2>Patterns across your days</h2>
         </div>
         <label className="mini-search">
@@ -49,13 +49,13 @@ export function Journal() {
     <PageIntro
       eyebrow="LIFE JOURNAL"
       title="Today, in your own words"
-      text={`${today.label} · Your daily record is ${today.completeness}% complete.`}
+      text="Record the readings you want to track on your dashboard."
     >
       <JournalEntry/>
       <Card>
         <div className="card-head">
           <div>
-            <span className="kicker">TODAY’S TIMELINE</span>
+            <span className="kicker">TIMELINE · SAMPLE</span>
             <h2>{today.label}</h2>
           </div>
           <Button><Icon name="plus"/> Add activity</Button>

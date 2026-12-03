@@ -1,78 +1,159 @@
-import { Button } from '@/components/ui/button'
+'use client'
+
+import { useState, type FormEvent } from 'react'
+
+import { Button, ButtonLink } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Icon } from '@/components/ui/icon'
-import { PageIntro } from '@/components/ui/page-intro'
+import { Modal } from '@/components/ui/modal'
+import { formatGoalDate, getGoalDomain, useGoals } from '@/features/goals/goal-store'
+import { createBrowserStore } from '@/features/workspace/browser-store'
+import { demoVision } from '@/features/workspace/demo-data'
 
-import { ArchitectPlanning } from './architect-planning'
-import { strategicRoadmap, vision } from './mock-data'
+type Vision = { title: string; description: string }
 
-const horizons = ['3 months', '1 year', '3 years', '5 years', '10 years']
+const visionStore = createBrowserStore<Vision | null>('lifeos.architect.vision.v1', null, (stored) => {
+  if (!stored || typeof stored !== 'object' || !('title' in stored) || !('description' in stored)) return null
+  if (typeof stored.title !== 'string' || typeof stored.description !== 'string') return null
 
-export function Architect() {
+  const title = stored.title.trim()
+  return title ? { title, description: stored.description.trim() } : null
+}, () => demoVision)
+
+function VisionEditor({ vision, close }: { vision: Vision | null; close: () => void }) {
+  const [title, setTitle] = useState(vision?.title ?? '')
+  const [description, setDescription] = useState(vision?.description ?? '')
+  const [error, setError] = useState('')
+  const label = vision ? 'Edit vision' : 'Add vision'
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const name = title.trim()
+    if (!name) {
+      setError('Give your vision a title.')
+      return
+    }
+    if (!visionStore.update(() => ({ title: name, description: description.trim() }))) {
+      setError('Your vision could not be saved in this browser.')
+      return
+    }
+    close()
+  }
+
+  return (
+    <Modal close={close} label={label}>
+      <form className="wizard" onSubmit={save}>
+        <h2>{label}</h2>
+        <label className="form-field">
+          Vision title
+          <input autoFocus required value={title} onChange={(event) => setTitle(event.target.value)} />
+        </label>
+        <label className="form-field">
+          Description (optional)
+          <textarea
+            className="mt-0! resize-y!"
+            rows={4}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+          />
+        </label>
+        {error && <p role="alert">{error}</p>}
+        <div className="wizard-actions">
+          <Button onClick={close}>Cancel</Button>
+          <Button primary type="submit"><Icon name="check" /> Save vision</Button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+function PersonalVision() {
+  const vision = visionStore.useValue()
+  const [editing, setEditing] = useState(false)
+
   return (
     <>
-      <PageIntro
-        eyebrow="LIFE ARCHITECT"
-        title="Design the future deliberately"
-        text="Connect today’s actions to the life you want to build."
-      >
-        <div className="horizon">
-          <span>Future self horizon</span>
-          <div className="segment">
-            {horizons.map((horizon) => (
-              <button type="button" className={horizon === '1 year' ? 'active' : ''} key={horizon}>
-                {horizon}
-              </button>
-            ))}
+      <Card className="vision-card">
+        <div className="col-span-full min-w-0">
+          <div className="card-head flex-wrap">
+            <div className="min-w-0">
+              <span className="kicker">PERSONAL VISION</span>
+              <h2 className="break-words">{vision?.title ?? 'Set your direction'}</h2>
+            </div>
+            <Button onClick={() => setEditing(true)}>{vision ? 'Edit vision' : 'Add vision'}</Button>
           </div>
+          {vision
+            ? vision.description && <p className="whitespace-pre-wrap break-words">{vision.description}</p>
+            : <p>Describe the future you want to work toward.</p>}
         </div>
-        <Card className="vision-card">
-          <div>
-            <span className="kicker">ONE-YEAR VISION</span>
-            <h2>{vision.title}</h2>
-            <p>{vision.description}</p>
-          </div>
-          <div className="vision-score">
-            <span>Alignment score</span>
-            <strong>{vision.alignment}<small>%</small></strong>
-            <div className="progress"><i style={{ width: `${vision.alignment}%` }} /></div>
-          </div>
-        </Card>
-        <div className="section-title">
-          <div><span className="kicker">GOAL MANAGEMENT</span><h2>Strategic roadmap</h2></div>
-          <Button primary><Icon name="plus" /> New goal</Button>
-        </div>
-        <div className="kanban">
-          {strategicRoadmap.map(({ status, goals }, index) => (
+      </Card>
+      {editing && <VisionEditor vision={vision} close={() => setEditing(false)} />}
+    </>
+  )
+}
+
+function GoalRoadmap() {
+  const goals = useGoals()
+  const columns = [
+    { status: 'Planned', goals: goals.filter(({ progress }) => progress === 0) },
+    { status: 'In progress', goals: goals.filter(({ progress }) => progress > 0 && progress < 100) },
+    { status: 'Completed', goals: goals.filter(({ progress }) => progress === 100) },
+  ]
+
+  return (
+    <>
+      <div className="section-title">
+        <h2>Strategic roadmap</h2>
+        <ButtonLink href="/goals" primary>Manage goals <Icon name="arrow" /></ButtonLink>
+      </div>
+      {goals.length === 0 ? (
+        <Card><p className="text-sm text-[var(--secondary)]">Goals you create will appear here.</p></Card>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {columns.map(({ status, goals }, index) => (
             <div className="kanban-col" key={status}>
               <div className="kanban-head">
                 <span><i className={`dot-${index}`} />{status}</span>
                 <b>{goals.length}</b>
               </div>
-              {goals.map(({ title, domain, progress, due, milestones }) => (
-                <Card className="goal-card" key={title}>
-                  <div className="goal-card-top">
-                    <span style={{ color: domain.color }}>{domain.name}</span>
-                    <button type="button" aria-label={`More options for ${title}`}><Icon name="more" /></button>
-                  </div>
-                  <h3>{title}</h3>
-                  <div className="goal-card-progress">
-                    <span>{progress}%</span>
-                    <div className="progress">
-                      <i style={{ width: `${progress}%`, background: domain.color }} />
+              {goals.map(({ id, title, domainKey, progress, targetDate }) => {
+                const domain = getGoalDomain(domainKey)
+                return (
+                  <Card className="goal-card break-words" key={id}>
+                    <div className="goal-card-top"><span style={{ color: domain.color }}>{domain.name}</span></div>
+                    <h3>{title}</h3>
+                    <div className="goal-card-progress">
+                      <span>{progress}%</span>
+                      <div className="progress"><i style={{ width: `${progress}%`, background: domain.color }} /></div>
                     </div>
-                  </div>
-                  <div className="goal-card-meta">
-                    <span><Icon name="calendar" size={14} /> {due}</span>
-                    <span>{milestones} milestones</span>
-                  </div>
-                </Card>
-              ))}
+                    {targetDate && (
+                      <div className="goal-card-meta">
+                        <span><Icon name="calendar" size={14} /> <time dateTime={targetDate}>{formatGoalDate(targetDate)}</time></span>
+                      </div>
+                    )}
+                  </Card>
+                )
+              })}
             </div>
           ))}
         </div>
-      </PageIntro>
-      <ArchitectPlanning />
+      )}
     </>
+  )
+}
+
+export function Architect() {
+  return (
+    <div className="page">
+      <div className="hero-row">
+        <div>
+          <p className="eyebrow">LIFE ARCHITECT</p>
+          <h1>Design the future deliberately</h1>
+          <p>Set a personal vision and track the goals you’re working toward.</p>
+        </div>
+      </div>
+      <PersonalVision />
+      <GoalRoadmap />
+    </div>
   )
 }
