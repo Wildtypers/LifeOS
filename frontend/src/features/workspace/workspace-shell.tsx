@@ -1,7 +1,8 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { type ReactNode, useState } from 'react'
+import { Fragment, type ReactNode, useState } from 'react'
+import { useDemoMode } from './demo-mode'
 import { managementLinks, workspaceLinks } from './navigation'
 import { QuickCheckin } from './quick-checkin'
 import { WorkspaceContext } from './workspace-context'
@@ -12,6 +13,8 @@ const links = [...workspaceLinks, ...managementLinks]
 
 export function WorkspaceShell({ children }: { children: ReactNode }) {
   const pathname = usePathname()
+  const demo = useDemoMode()
+  const modeKey = demo ? 'demo' : 'workspace'
   const [collapsed, setCollapsed] = useState(false)
   const [light, setLight] = useState(false)
   const [checkin, setCheckin] = useState(false)
@@ -28,10 +31,10 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
           toggleSidebar={() => setCollapsed(value => !value)}
         />
         <main className={collapsed ? 'main collapsed' : 'main'}>
-          <WorkspaceHeader current={current} />
-          {children}
+          <WorkspaceHeader current={current} demo={demo} />
+          <Fragment key={modeKey}>{children}</Fragment>
         </main>
-        {checkin && <QuickCheckin close={() => setCheckin(false)} />}
+        {checkin && <QuickCheckin key={modeKey} close={() => setCheckin(false)} />}
       </div>
     </WorkspaceContext.Provider>
   )

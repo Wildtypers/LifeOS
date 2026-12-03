@@ -14,10 +14,10 @@ export function AuthPage() {
       <div className="auth-visual">
         <div className="auth-orbit auth-orbit-one" />
         <div className="auth-orbit auth-orbit-two" />
-        <div className="auth-map">
+        <div className="auth-map" role="group" aria-label="Sample Life Map">
           <RadarChart domains={domains} large />
           <div className="auth-score">
-            <span>Life alignment</span><b>{lifeProfile.score}</b><small>{lifeProfile.monthlyIncrease} this month</small>
+            <span>Sample Life Map</span><b>{lifeProfile.score}</b><small>{lifeProfile.monthlyIncrease} this month</small>
           </div>
         </div>
         <div className="auth-copy">

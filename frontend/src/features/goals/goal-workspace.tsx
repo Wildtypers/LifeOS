@@ -1,99 +1,169 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useState, type FormEvent } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Icon } from '@/components/ui/icon'
 import { Modal } from '@/components/ui/modal'
 import { Stat } from '@/components/ui/stat'
+import { lifeDomains } from '@/features/life-map/life-domains'
+import { useDemoMode } from '@/features/workspace/demo-mode'
 
-import { goalSummary, initialGoals, newGoalDefaults } from './mock-data'
+import { addGoal, formatGoalDate, getGoalDomain, updateGoalProgress, useGoals, type Goal } from './goal-store'
 
-export function GoalWorkspace({ aside }: { aside: ReactNode }) {
-  const [showForm, setShowForm] = useState(false)
-  const [goals, setGoals] = useState(initialGoals)
-  const [name, setName] = useState('')
+function NewGoalDialog({ close }: { close: () => void }) {
+  const [error, setError] = useState('')
 
-  function addGoal() {
-    if (!name.trim()) return
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const fields = new FormData(event.currentTarget)
+    const title = String(fields.get('title') ?? '').trim()
+    const domain = lifeDomains.find(({ key }) => key === fields.get('domain'))
+    const targetDate = String(fields.get('targetDate') ?? '') || null
 
-    const { domain, progress, due, color, icon } = newGoalDefaults
-    setGoals((currentGoals) => [
-      ...currentGoals,
-      { id: `new-goal-${currentGoals.length}`, title: name, domain, progress, due, color, icon },
-    ])
-    setName('')
-    setShowForm(false)
+    if (!title || !domain) {
+      setError('Enter a goal name and choose a life domain.')
+      return
+    }
+    if (!addGoal({ title, domainKey: domain.key, targetDate })) {
+      setError('Your goal could not be saved in this browser.')
+      return
+    }
+    close()
   }
 
   return (
+    <Modal close={close} label="New goal">
+      <form className="wizard" onSubmit={submit}>
+        <h2>What do you want to achieve?</h2>
+        <label className="form-field">
+          Goal name
+          <input autoFocus name="title" required placeholder="e.g. Run a comfortable 10K" />
+        </label>
+        <div className="form-grid">
+          <label className="form-field">
+            Life domain
+            <select name="domain" required defaultValue="">
+              <option value="" disabled>Choose a domain</option>
+              {lifeDomains.map(({ key, name }) => <option value={key} key={key}>{name}</option>)}
+            </select>
+          </label>
+          <label className="form-field">
+            Target date (optional)
+            <input name="targetDate" type="date" />
+          </label>
+        </div>
+        {error && <p className="negative mt-3" role="alert">{error}</p>}
+        <div className="wizard-actions">
+          <Button onClick={close}>Cancel</Button>
+          <Button primary type="submit">Create goal <Icon name="arrow" /></Button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+function GoalProgressDialog({ goal, close }: { goal: Goal; close: () => void }) {
+  const [error, setError] = useState('')
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const fields = new FormData(event.currentTarget)
+    const progress = Number(fields.get('progress'))
+    if (!updateGoalProgress(goal.id, progress)) {
+      setError('Your progress could not be saved in this browser.')
+      return
+    }
+    close()
+  }
+
+  return (
+    <Modal close={close} label="Update goal progress">
+      <form className="wizard" onSubmit={submit}>
+        <h2 className="[overflow-wrap:anywhere]">{goal.title}</h2>
+        <label className="form-field">
+          Progress (%)
+          <input autoFocus name="progress" type="number" min="0" max="100" step="1" required defaultValue={goal.progress} />
+        </label>
+        {error && <p className="negative mt-3" role="alert">{error}</p>}
+        <div className="wizard-actions">
+          <Button onClick={close}>Cancel</Button>
+          <Button primary type="submit">Save progress <Icon name="check" /></Button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+type GoalDialog = { kind: 'new' } | { kind: 'progress'; goalId: string }
+
+export function GoalWorkspace() {
+  const demo = useDemoMode()
+  const goals = useGoals()
+  const [dialog, setDialog] = useState<GoalDialog | null>(null)
+  const completedCount = goals.filter(({ progress }) => progress === 100).length
+  const averageProgress = goals.length > 0
+    ? Math.round(goals.reduce((total, { progress }) => total + progress, 0) / goals.length)
+    : 0
+  const goalToEdit = dialog?.kind === 'progress' ? goals.find(({ id }) => id === dialog.goalId) : undefined
+  const openNewGoal = () => setDialog({ kind: 'new' })
+  const closeDialog = () => setDialog(null)
+
+  return (
     <>
-      <div className="goal-summary">
-        <Stat label="Active goals" value={String(goals.length)} />
-        {goalSummary.map(({ label, value }) => <Stat key={label} label={label} value={value} />)}
-        <Button primary onClick={() => setShowForm(true)}><Icon name="plus" /> New goal</Button>
-      </div>
-      <div className="goals-layout">
-        <Card className="goals-list">
-          <div className="card-head">
-            <div><span className="kicker">ACTIVE GOALS</span><h2>Current priorities</h2></div>
-            <div className="segment">
-              <button type="button" className="active">All</button>
-              <button type="button">At risk</button>
-              <button type="button">Completed</button>
-            </div>
-          </div>
-          {goals.map((goal) => (
-            <button className="goal-detail-row" type="button" key={goal.id}>
-              <span className="goal-domain-icon" style={{ color: goal.color, background: `${goal.color}16` }}>
-                <Icon name={goal.icon} />
-              </span>
-              <div>
-                <span>{goal.domain}</span>
-                <h3>{goal.title}</h3>
-                <div className="progress"><i style={{ width: `${goal.progress}%`, background: goal.color }} /></div>
-              </div>
-              <strong>{goal.progress}%</strong>
-              <span className="goal-due"><Icon name="calendar" size={14} />{goal.due}</span>
-              <Icon name="chevron" />
-            </button>
-          ))}
-        </Card>
-        {aside}
-      </div>
-      {showForm && (
-        <Modal close={() => setShowForm(false)} label="New goal">
-          <div className="wizard">
-            <span className="kicker">NEW GOAL</span>
-            <h2>What do you want to achieve?</h2>
-            <p>Create a clear outcome and connect it to a life domain.</p>
-            <label className="form-field">
-              Goal name
-              <input autoFocus value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Run a comfortable 10K" />
-            </label>
-            <div className="form-grid">
-              <label className="form-field">
-                Life domain
-                <select>
-                  <option>Personal growth</option>
-                  <option>Physical health</option>
-                  <option>Education</option>
-                  <option>Career</option>
-                </select>
-              </label>
-              <label className="form-field">
-                Target date
-                <input type="date" defaultValue={newGoalDefaults.date} />
-              </label>
-            </div>
-            <div className="wizard-actions">
-              <Button onClick={() => setShowForm(false)}>Cancel</Button>
-              <Button primary onClick={addGoal}>Create goal <Icon name="arrow" /></Button>
-            </div>
-          </div>
-        </Modal>
+      {demo && (
+        <p className="mb-4 text-sm text-[var(--secondary)]">
+          Select <strong>Update demo data</strong> in the header to simulate progress. Select <strong>Exit demo</strong> to see your saved goals.
+        </p>
       )}
+      {goals.length > 0 ? (
+        <>
+          <div className="goal-summary">
+            <Stat label="Total goals" value={String(goals.length)} />
+            <Stat label="Active goals" value={String(goals.length - completedCount)} />
+            <Stat label="Completed" value={String(completedCount)} />
+            <Stat label="Average progress" value={`${averageProgress}%`} />
+            <Button primary onClick={openNewGoal} aria-haspopup="dialog"><Icon name="plus" /> New goal</Button>
+          </div>
+          <Card className="goals-list">
+            <h2>{demo ? 'Demo goals' : 'Your goals'}</h2>
+            {goals.map(({ id, title, domainKey, progress, targetDate }) => {
+              const { name, color, icon } = getGoalDomain(domainKey)
+              return (
+                <button
+                  className="goal-detail-row"
+                  style={{ gridTemplateColumns: '38px minmax(0, 1fr) auto auto 18px' }}
+                  type="button"
+                  key={id}
+                  aria-haspopup="dialog"
+                  onClick={() => setDialog({ kind: 'progress', goalId: id })}
+                >
+                  <span className="goal-domain-icon" style={{ color, background: `${color}16` }}><Icon name={icon} /></span>
+                  <span>
+                    <span className="block text-[9px] text-[var(--muted)]">{name}</span>
+                    <span className="mt-1 mb-2 block text-xs font-semibold [overflow-wrap:anywhere]">{title}</span>
+                    <span className="progress block" aria-hidden><i style={{ width: `${progress}%`, background: color }} /></span>
+                  </span>
+                  <strong>{progress}%</strong>
+                  <span className="goal-due">
+                    {targetDate ? <><Icon name="calendar" size={14} /><time dateTime={targetDate}>{formatGoalDate(targetDate)}</time></> : 'No target date'}
+                  </span>
+                  <Icon name="chevron" />
+                </button>
+              )
+            })}
+          </Card>
+        </>
+      ) : (
+        <Card className="empty-state">
+          <h2>No goals yet</h2>
+          <p>Create a goal to track its progress.</p>
+          <Button primary onClick={openNewGoal} aria-haspopup="dialog"><Icon name="plus" /> New goal</Button>
+        </Card>
+      )}
+      {dialog?.kind === 'new' && <NewGoalDialog close={closeDialog} />}
+      {goalToEdit && <GoalProgressDialog key={goalToEdit.id} goal={goalToEdit} close={closeDialog} />}
     </>
   )
 }

@@ -1,50 +1,19 @@
-'use client'
+import { Card } from '@/components/ui/card'
 
-import { useState, type ReactNode } from 'react'
-
-import { Button } from '@/components/ui/button'
-import { Icon } from '@/components/ui/icon'
-import { Modal } from '@/components/ui/modal'
-
-import { domains } from './mock-data'
-
-export function LifeMapAnalysis({ children }: { children: ReactNode }) {
-  const [customize, setCustomize] = useState(false)
-  const close = () => setCustomize(false)
-
+export function LifeMapAnalysis() {
   return (
-    <>
-      <div className="section-title">
-        <div>
-          <span className="kicker">CURRENT SELF VS. IDEAL SELF</span>
-          <h2>Priority-weighted gap analysis</h2>
-        </div>
-        <Button onClick={() => setCustomize(true)}><Icon name="sliders" /> Customize Life Map</Button>
-      </div>
-      {children}
-      {customize && (
-        <Modal close={close} label="Customize Life Map">
-          <div className="wizard">
-            <span className="kicker">CUSTOMIZE LIFE MAP</span>
-            <h2>How your profile is calculated</h2>
-            <p>Each domain combines progress toward your goals and selected metrics using the weights below. Missing data remains unavailable.</p>
-            <div className="weight-list">
-              {domains.slice(0, 5).map((domain, index) => (
-                <div key={domain.name}>
-                  <i style={{ background: domain.color }} />
-                  <span><b>{domain.name}</b><small>{index + 2} associated metrics</small></span>
-                  <input type="range" defaultValue={80 - index * 7} aria-label={`${domain.name} weight`} />
-                  <button type="button" className="toggle active" aria-label={`Toggle ${domain.name}`}><i /></button>
-                </div>
-              ))}
-            </div>
-            <div className="wizard-actions">
-              <Button onClick={close}>Cancel</Button>
-              <Button primary onClick={close}>Save configuration</Button>
-            </div>
-          </div>
-        </Modal>
-      )}
-    </>
+    <div className="mt-5">
+      <Card>
+        <details>
+          <summary className="cursor-pointer font-semibold">How Life Map scores are calculated</summary>
+          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-[var(--secondary)]">
+            <li>Physical health uses your average energy rating multiplied by 10.</li>
+            <li>Mental well-being averages your mood and reverse-scored stress, then multiplies by 10. Reverse-scored stress is 11 minus your average stress rating. A single available rating sets the score on its own.</li>
+            <li>Sleep and focused work are shown as average hours per recorded day.</li>
+            <li>The prior period covers the same number of days immediately before the selected range.</li>
+          </ul>
+        </details>
+      </Card>
+    </div>
   )
 }

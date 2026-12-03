@@ -3,11 +3,10 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
-import { RadarChart } from '@/components/charts/radar-chart'
 import { BrandMark } from '@/components/ui/brand-mark'
 import { Button, ButtonLink } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
-import { domains } from '@/features/life-map/mock-data'
+import { lifeDomains } from '@/features/life-map/life-domains'
 
 import { onboardingOptions } from './mock-data'
 
@@ -33,30 +32,14 @@ function WelcomePrinciples() {
   )
 }
 
-function InitialLifeMap() {
-  return (
-    <div className="onboarding-map">
-      <RadarChart domains={domains} />
-      <div>
-        <span className="simulated">INITIAL ESTIMATE</span>
-        <h3>Your profile is ready to develop</h3>
-        <p>Three domains have enough initial information. The remaining scores will appear after 7–14 days of check-ins.</p>
-        <div className="data-state">
-          <i />
-          <span><b>3 of 8 domains available</b><small>LifeOS never converts missing data into a zero score.</small></span>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 export function Onboarding() {
   const router = useRouter()
   const [step, setStep] = useState(1)
-  const [selected, setSelected] = useState<string[]>(() => domains.map(({ name }) => name))
+  const [selected, setSelected] = useState<string[]>(() => lifeDomains.map(({ name }) => name))
   const firstStep = step === 1
   const lastStep = step === steps
   const options = onboardingOptions[step]
+  const goalSuggestions = step === 3 || step === 6
 
   function toggle(name: string) {
     setSelected((current) => current.includes(name) ? current.filter((domain) => domain !== name) : [...current, name])
@@ -74,12 +57,16 @@ export function Onboarding() {
         <span className="kicker">GET STARTED · {String(step).padStart(2, '0')}</span>
         <h1>{titles[step - 1]}</h1>
         {firstStep && <p>LifeOS turns your daily signals into a clearer understanding of what helps you thrive.</p>}
-        {lastStep && <p>Your profile will become more useful as you record real data. Missing information is never treated as zero.</p>}
-        {!firstStep && !lastStep && <p>Customize LifeOS around what matters to you. You can change this at any time.</p>}
+        {lastStep && <p>A new Life Map has no scores yet. Log mood, energy, or stress in a daily check-in to get started.</p>}
+        {!firstStep && !lastStep && (
+          <p>{goalSuggestions
+            ? 'Choose any suggestions that fit your plans.'
+            : 'Customize LifeOS around what matters to you. You can change this at any time.'}</p>
+        )}
         {firstStep && <WelcomePrinciples />}
         {step === 2 && (
           <div className="domain-picker">
-            {domains.map(({ name, color, icon }) => {
+            {lifeDomains.map(({ key, name, color, icon }) => {
               const chosen = selected.includes(name)
               return (
                 <button
@@ -87,7 +74,7 @@ export function Onboarding() {
                   className={chosen ? 'selected' : ''}
                   aria-pressed={chosen}
                   onClick={() => toggle(name)}
-                  key={name}
+                  key={key}
                 >
                   <span style={{ color, background: `${color}16` }}><Icon name={icon} /></span>
                   <b>{name}</b>
@@ -101,16 +88,15 @@ export function Onboarding() {
           <div className="onboarding-options" key={step}>
             {options.map((option, index) => (
               <label key={option}>
-                <input type="checkbox" defaultChecked={index < 3} />
+                <input type="checkbox" defaultChecked={!goalSuggestions && index < 3} />
                 <span>
                   <b>{option}</b>
-                  <small>{step === 3 ? 'Recommended based on your selected domains' : 'Include in your LifeOS profile'}</small>
+                  {!goalSuggestions && <small>Include in your LifeOS profile</small>}
                 </span>
               </label>
             ))}
           </div>
         )}
-        {lastStep && <InitialLifeMap />}
         <div className="onboarding-actions">
           {!firstStep && <Button onClick={() => setStep(step - 1)}>Back</Button>}
           {lastStep ? (

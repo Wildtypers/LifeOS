@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Icon } from '@/components/ui/icon'
 import { recommendedAction, relationshipFilters, relationshipPoints, relationshipResult } from './mock-data'
@@ -9,7 +8,7 @@ export function RelationshipExplorer() {
       <div className="section-title">
         <div>
           <span className="kicker">RELATIONSHIP EXPLORER</span>
-          <h2>Explore a relationship</h2>
+          <h2>Example relationship</h2>
         </div>
         <div className="simulated">SIMULATED ANALYSIS</div>
       </div>
@@ -18,7 +17,7 @@ export function RelationshipExplorer() {
           {relationshipFilters.map(({ label, options }) => (
             <label key={label}>
               {label}
-              <select>
+              <select disabled>
                 {options.map(option => <option key={option}>{option}</option>)}
               </select>
             </label>
@@ -42,7 +41,6 @@ export function RelationshipExplorer() {
             <div><b>{relationshipResult.uncertainty}</b><small>uncertainty</small></div>
             <p>{relationshipResult.interpretation}</p>
             <small>Workload and weekday may be confounding variables. Correlation does not prove causation.</small>
-            <Button primary><Icon name="flask"/> Create experiment</Button>
           </div>
         </div>
       </Card>
@@ -56,12 +54,11 @@ export function RelationshipExplorer() {
         <span className="insight-icon" style={{ color: '#60A5FA', background: '#60A5FA15' }}>
           <Icon name="sleep"/>
         </span>
-        <div>
-          <span>SUPPORT YOUR EDUCATION GOAL</span>
+        <div className="block!">
+          <span>EXAMPLE RECOMMENDATION</span>
           <h3>{recommendedAction.title}</h3>
           <p>{recommendedAction.description}</p>
         </div>
-        <div><Button>Save for later</Button><Button primary>Start experiment</Button></div>
       </Card>
     </>
   )
