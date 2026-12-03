@@ -1,16 +1,8 @@
-export const experimentTabs = [
-  { label: 'Active', count: 2 },
-  { label: 'Suggested', count: 5 },
-  { label: 'Completed', count: 7 },
-  { label: 'Archived', count: 1 },
-] as const
-
 export const featuredExperiment = {
   day: 8,
   totalDays: 14,
   progress: 57,
   title: 'Does studying in the morning improve retention?',
-  question: 'Does studying in the morning improve my retention?',
   hypothesis: 'Studying before 11 AM may improve quiz performance compared with studying after 6 PM.',
   comparisons: [
     { label: 'Morning studying', percent: 86 },
@@ -37,7 +29,9 @@ export const suggestedExperiments = [
     title: 'Consistent vs. variable bedtime',
     tag: 'Sleep · Focus',
     text: 'Test whether a bedtime within a 30-minute window improves next-day energy.',
-    meta: 'Based on 82 observations',
+    question: 'Does a consistent bedtime improve my next-day energy?',
+    hypothesis: 'Keeping my bedtime within a 30-minute window will improve my morning energy.',
+    metric: 'Morning energy (1–10)',
   },
   {
     icon: 'focus',
@@ -45,7 +39,9 @@ export const suggestedExperiments = [
     title: 'Phone-free mornings',
     tag: 'Focus · Screen time',
     text: 'Measure whether delaying phone use until after your first work block protects focus.',
-    meta: 'Based on a −0.52 correlation',
+    question: 'Does delaying phone use improve my focus during my first work block?',
+    hypothesis: 'Waiting until after my first work block to check my phone will help me stay focused.',
+    metric: 'Uninterrupted focus (minutes)',
   },
   {
     icon: 'clock',
@@ -53,7 +49,9 @@ export const suggestedExperiments = [
     title: '50 vs. 90 minute sessions',
     tag: 'Productivity',
     text: 'Compare focus quality and output across two deep-work session lengths.',
-    meta: 'Based on 68 focus sessions',
+    question: 'Do 50- or 90-minute work sessions produce more focused work?',
+    hypothesis: 'Shorter sessions will produce more focused minutes per hour.',
+    metric: 'Focused minutes per hour',
   },
 ] as const
 
@@ -69,7 +67,6 @@ export const completedExperiments = [
     intervention: { label: 'Intervention', value: '7.6' },
     change: { label: 'Change', value: '+18.8%' },
     completeness: '93%',
-    action: 'View result',
   },
   {
     icon: 'activity',
@@ -82,6 +79,5 @@ export const completedExperiments = [
     intervention: { label: '90 min', value: '7.9' },
     change: { label: 'Difference', value: '+1.3%' },
     completeness: '71%',
-    action: 'Repeat experiment',
   },
 ] as const

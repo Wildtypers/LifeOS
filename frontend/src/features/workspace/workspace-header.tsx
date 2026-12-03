@@ -1,16 +1,17 @@
-import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Icon, type IconName } from '@/components/ui/icon'
 import { setDemoMode } from './demo-mode'
 import { useDemoUpdate, type DemoUpdateResult } from './demo-update'
+import { useWorkspace } from './workspace-context'
 
-const quickActions: readonly { icon: IconName; label: string; path?: string }[] = [
-  { icon: 'activity', label: 'Log activity' },
-  { icon: 'focus', label: 'Record metric' },
-  { icon: 'book', label: 'Write journal entry', path: '/journal' },
-  { icon: 'target', label: 'Create goal' },
-  { icon: 'flask', label: 'Start experiment' },
+const quickActions: readonly { icon: IconName; label: string; path: string }[] = [
+  { icon: 'activity', label: 'Log activity', path: '/journal#journal-activities' },
+  { icon: 'focus', label: 'Record metric', path: '/daily-log' },
+  { icon: 'book', label: 'Write journal entry', path: '/journal#journal-note' },
+  { icon: 'target', label: 'Create goal', path: '/goals?new=1' },
+  { icon: 'flask', label: 'Start experiment', path: '/lab?new=1' },
 ]
 
 const goalUpdateMessages = {
@@ -28,20 +29,26 @@ function DemoUpdateButton({ onResult }: { onResult: (result: DemoUpdateResult | 
 }
 
 export function WorkspaceHeader({ current, demo }: { current: string; demo: boolean }) {
-  const router = useRouter()
+  const { openCheckin } = useWorkspace()
   const [quick, setQuick] = useState(false)
   const [demoFeedback, setDemoFeedback] = useState<DemoFeedback | null>(null)
+  const quickWrap = useRef<HTMLDivElement>(null)
+  const quickId = useId()
+
+  useEffect(() => {
+    if (!quick) return
+    function dismiss(event: PointerEvent) {
+      if (event.target instanceof Node && !quickWrap.current?.contains(event.target)) setQuick(false)
+    }
+    document.addEventListener('pointerdown', dismiss)
+    return () => document.removeEventListener('pointerdown', dismiss)
+  }, [quick])
 
   useEffect(() => {
     if (!demoFeedback || demoFeedback.isError) return
     const timer = window.setTimeout(() => setDemoFeedback(null), 6000)
     return () => window.clearTimeout(timer)
   }, [demoFeedback])
-
-  function selectAction(path?: string) {
-    setQuick(false)
-    if (path) router.push(path)
-  }
 
   function toggleDemo() {
     const saved = setDemoMode(!demo)
@@ -87,17 +94,32 @@ export function WorkspaceHeader({ current, demo }: { current: string; demo: bool
             {demoFeedback?.message}
           </p>
         </div>
-        <div className="quick-wrap">
-          <Button primary aria-expanded={quick} onClick={() => setQuick(open => !open)}><Icon name="plus" /> Quick add</Button>
-          {quick && (
-            <div className="quick-menu">
-              {quickActions.map(({ icon, label, path }) => (
-                <button key={label} type="button" onClick={() => selectAction(path)}>
-                  <span><Icon name={icon} /></span>{label}<small>⌘{label[0]}</small>
-                </button>
-              ))}
-            </div>
-          )}
+        <div
+          className="quick-wrap"
+          ref={quickWrap}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape' || !quick) return
+            setQuick(false)
+            quickWrap.current?.querySelector('button')?.focus()
+          }}
+        >
+          <Button primary aria-expanded={quick} aria-controls={quickId} onClick={() => setQuick(open => !open)}>
+            <Icon name="plus" /> Quick add
+          </Button>
+          <div className="quick-menu" id={quickId} hidden={!quick}>
+            <button type="button" aria-haspopup="dialog" onClick={() => {
+              setQuick(false)
+              quickWrap.current?.querySelector('button')?.focus()
+              openCheckin()
+            }}>
+              <span><Icon name="calendar" /></span>Daily check-in
+            </button>
+            {quickActions.map(({ icon, label, path }) => (
+              <Link key={path} href={path} onNavigate={() => setQuick(false)}>
+                <span><Icon name={icon} /></span>{label}
+              </Link>
+            ))}
+          </div>
         </div>
       </div>
     </header>

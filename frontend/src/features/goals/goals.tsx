@@ -1,6 +1,6 @@
 import { GoalWorkspace } from './goal-workspace'
 
-export function Goals() {
+export function Goals({ startNew }: { startNew: boolean }) {
   return (
     <div className="page">
       <div className="hero-row">
@@ -10,7 +10,7 @@ export function Goals() {
           <p>Set goals by life domain and track your progress.</p>
         </div>
       </div>
-      <GoalWorkspace />
+      <GoalWorkspace startNew={startNew} />
     </div>
   )
 }

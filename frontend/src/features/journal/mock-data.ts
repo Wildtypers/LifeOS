@@ -5,13 +5,6 @@ export const today = {
   completeness: 62,
 }
 
-export const extractedActivities = [
-  { label: 'Sleep', value: '8 hours', icon: 'sleep' },
-  { label: 'Study', value: '4 hours', icon: 'book' },
-  { label: 'Exercise', value: '45 minutes', icon: 'activity' },
-  { label: 'Social', value: 'Dinner with friends', icon: 'users' },
-] as const
-
 export const timelineEntries = [
   { time: '6:32 AM', title: 'Woke up', domain: 'Sleep', color: '#60A5FA', duration: '45m' },
   { time: '7:10 AM', title: 'Morning run', domain: 'Physical health', color: '#34D399', duration: '1h 30m' },
